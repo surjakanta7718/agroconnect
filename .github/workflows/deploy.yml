@@ -26,6 +26,7 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
+        
           role-to-assume: arn:aws:iam::718688960421:role/ecs-deploy-policy
           aws-region: ${{ env.AWS_REGION }}
 
