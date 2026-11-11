@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const connectDB = require("./config/db");
 const initializeAdmin = require("./config/initializeAdmin");
 
@@ -35,8 +36,17 @@ app.use("/api/mill-requirements", millRequirementRoutes);
 app.use("/api/sell-offers", sellOfferRoutes);
 app.use("/api/inspections", inspectionRoutes);
 
-app.get("/", (req, res) => {
-  res.json({ message: "AgroConnect Backend running" });
+app.get("/health", (req, res) => {
+  res.status(200).json({ message: "AgroConnect Backend running" });
+});
+
+const frontendDistPath = path.join(__dirname, "..", "frontend", "dist");
+app.use(express.static(frontendDistPath));
+app.get(/.*/, (req, res) => {
+  if (req.path.startsWith("/api/")) {
+    return res.status(404).json({ message: "API route not found" });
+  }
+  return res.sendFile(path.join(frontendDistPath, "index.html"));
 });
 
 // Initialize admin on startup
