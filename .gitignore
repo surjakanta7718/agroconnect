@@ -44,6 +44,3 @@ yarn-error.log*
 # OS
 .DS_Store
 Thumbs.db
-#aws
-.github
-.aws
