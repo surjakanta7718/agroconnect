@@ -1,0 +1,34 @@
+name: Python QA automation
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      JWT_SECRET: disposable-ci-jwt-secret-not-for-production
+      ADMIN_EMAIL: qa-admin@example.test
+      ADMIN_PASSWORD: disposable-ci-admin-password
+      QA_ADMIN_EMAIL: qa-admin@example.test
+      QA_ADMIN_PASSWORD: disposable-ci-admin-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r qa-automation/requirements.txt
+      - run: docker compose -p agroconnect-qa up --build -d --wait
+      - name: API and browser regression tests
+        working-directory: qa-automation
+        run: pytest --html=reports/qa.html --self-contained-html --junitxml=reports/qa.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-test-reports
+          path: qa-automation/reports/
+      - name: Remove disposable database
+        if: always()
+        run: docker compose -p agroconnect-qa down -v
