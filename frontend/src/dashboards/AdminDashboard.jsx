@@ -13,7 +13,7 @@ import {
 import "../App.css";
 
 export default function AdminDashboard() {
-    const { user, logout } = useContext(AuthContext);
+    const { logout } = useContext(AuthContext);
     const navigate = useNavigate();
 
     const [tab, setTab] = useState("users");
@@ -24,12 +24,6 @@ export default function AdminDashboard() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [newCrop, setNewCrop] = useState({ name: "", season: "", type: "" });
-
-    useEffect(() => {
-        if (!user || user.role !== "admin") {
-            navigate("/login");
-        }
-    }, [user, navigate]);
 
     useEffect(() => {
         if (tab === "users") loadUsers();
@@ -86,9 +80,9 @@ export default function AdminDashboard() {
         }
     };
 
-    const handleVerify = async (userId, isVerified) => {
+    const handleVerify = async (userId, role, status) => {
         try {
-            await verifyUser(userId, isVerified);
+            await verifyUser(userId, role, status);
             loadUsers();
         } catch (err) {
             setError("Failed to verify user");
@@ -124,6 +118,7 @@ export default function AdminDashboard() {
         <div className="dashboard-container">
             <div className="navbar">
                 <h1>AgroConnect - Admin Dashboard</h1>
+                <button onClick={() => navigate("/dashboard")}>Switch role</button>
                 <button onClick={handleLogout} className="logout-btn">Logout</button>
             </div>
 
@@ -155,29 +150,26 @@ export default function AdminDashboard() {
                                     <th>Name</th>
                                     <th>Email</th>
                                     <th>Role</th>
-                                    <th>Verified</th>
+                                    <th>Status</th>
                                     <th>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {users.map((u) => (
-                                    <tr key={u._id}>
+                                {users.flatMap(u => u.roles.map(a => (
+                                    <tr key={u._id + a.role}>
                                         <td>{u.name}</td>
                                         <td>{u.email}</td>
-                                        <td>{u.role}</td>
-                                        <td>{u.isVerified ? "✓" : "✗"}</td>
+                                        <td>{a.role}{a.role === "mill_owner" && u.millProfile && <div>{u.millProfile.millName} · {u.millProfile.licenseNo} · {u.millProfile.millLocation}</div>}</td>
+                                        <td>{a.status}</td>
                                         <td>
-                                            {u.role !== "farmer" && u.role !== "admin" && (
-                                                <button
-                                                    onClick={() => handleVerify(u._id, !u.isVerified)}
-                                                    className="action-btn"
-                                                >
-                                                    {u.isVerified ? "Unverify" : "Verify"}
-                                                </button>
-                                            )}
+                                            {a.role !== "admin" && <>
+                                                {a.status !== "approved" && <button onClick={() => handleVerify(u._id, a.role, "approved")} className="action-btn">Approve</button>}
+                                                {a.status === "pending" && <button onClick={() => handleVerify(u._id, a.role, "rejected")} className="delete-btn">Reject</button>}
+                                                {a.status === "approved" && <button onClick={() => handleVerify(u._id, a.role, "suspended")} className="delete-btn">Suspend</button>}
+                                            </>}
                                         </td>
                                     </tr>
-                                ))}
+                                )))}
                             </tbody>
                         </table>
                     </div>

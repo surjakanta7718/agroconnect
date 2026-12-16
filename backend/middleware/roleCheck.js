@@ -1,15 +1,8 @@
-const roleCheck = (allowedRoles) => {
-    return (req, res, next) => {
-        if (!req.user) {
-            return res.status(401).json({ error: "User not authenticated" });
-        }
-
-        if (!allowedRoles.includes(req.user.role)) {
-            return res.status(403).json({ error: "Access denied. Insufficient permissions" });
-        }
-
-        next();
-    };
+const { hasRole } = require("../services/roleService");
+module.exports = allowedRoles => (req, res, next) => {
+    if (!req.user) return res.status(401).json({ error: "Authentication required" });
+    if (!allowedRoles.some(role => hasRole(req.user, role))) {
+        return res.status(403).json({ error: "Approved role required" });
+    }
+    next();
 };
-
-module.exports = roleCheck;

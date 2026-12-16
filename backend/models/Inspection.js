@@ -46,4 +46,6 @@ const inspectionSchema = new mongoose.Schema({
 
 }, { timestamps: true });
 
+inspectionSchema.index({ inspectorId: 1, createdAt: -1 });
+inspectionSchema.index({ offerId: 1 });
 module.exports = mongoose.model("Inspection", inspectionSchema);

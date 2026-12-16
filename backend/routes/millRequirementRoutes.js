@@ -6,8 +6,7 @@ const {
     createMillRequirement,
     getMyRequirements,
     getAllActiveRequirements,
-    updateRequirementStatus,
-    updateRequiredQuantity
+    updateRequirementStatus
 } = require("../controllers/millOwnerController");
 
 // Create mill requirement
@@ -17,7 +16,7 @@ router.post("/create", auth, roleCheck(["mill_owner"]), createMillRequirement);
 router.get("/my-requirements", auth, roleCheck(["mill_owner"]), getMyRequirements);
 
 // Get all active requirements
-router.get("/active-requirements", auth, getAllActiveRequirements);
+router.get("/active-requirements", auth, roleCheck(["farmer"]), getAllActiveRequirements);
 
 // Update requirement status
 router.put("/:requirementId/status", auth, roleCheck(["mill_owner"]), updateRequirementStatus);

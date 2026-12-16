@@ -31,9 +31,12 @@ const sellOfferSchema = new mongoose.Schema({
 
     otp: {
         type: String,
+        select: false,
         required: true
     }
 
 }, { timestamps: true });
 
+sellOfferSchema.index({ farmerId: 1, createdAt: -1 });
+sellOfferSchema.index({ status: 1, createdAt: -1 });
 module.exports = mongoose.model("SellOffer", sellOfferSchema);

@@ -9,7 +9,7 @@ import {
 import "../App.css";
 
 export default function FarmerDashboard() {
-    const { user, logout } = useContext(AuthContext);
+    const { logout } = useContext(AuthContext);
     const navigate = useNavigate();
 
     const [tab, setTab] = useState("requirements");
@@ -19,12 +19,6 @@ export default function FarmerDashboard() {
     const [error, setError] = useState("");
     const [selectedReq, setSelectedReq] = useState(null);
     const [quantityToSell, setQuantityToSell] = useState("");
-
-    useEffect(() => {
-        if (!user || user.role !== "farmer") {
-            navigate("/login");
-        }
-    }, [user, navigate]);
 
     useEffect(() => {
         if (tab === "requirements") loadRequirements();
@@ -87,6 +81,7 @@ export default function FarmerDashboard() {
         <div className="dashboard-container">
             <div className="navbar">
                 <h1>AgroConnect - Farmer Dashboard</h1>
+                <button onClick={() => navigate("/dashboard")}>Switch role</button>
                 <button onClick={handleLogout} className="logout-btn">Logout</button>
             </div>
 
@@ -112,8 +107,8 @@ export default function FarmerDashboard() {
                             <div className="requirements-list">
                                 {requirements.map((req) => (
                                     <div key={req._id} className="requirement-card">
-                                        <p><strong>Mill:</strong> {req.millOwnerId?.millName}</p>
-                                        <p><strong>Location:</strong> {req.millOwnerId?.millLocation}</p>
+                                        <p><strong>Mill:</strong> {req.millOwnerId?.millProfile?.millName}</p>
+                                        <p><strong>Location:</strong> {req.millOwnerId?.millProfile?.millLocation}</p>
                                         <p><strong>Crop:</strong> {req.cropId?.name}</p>
                                         <p><strong>Required Quantity:</strong> {req.requiredTotalQuantity} units</p>
                                         <p><strong>Expected Rate:</strong> ${req.expectedRate}/unit</p>
@@ -168,7 +163,7 @@ export default function FarmerDashboard() {
                             <div className="offers-list">
                                 {offers.map((offer) => (
                                     <div key={offer._id} className="offer-card">
-                                        <p><strong>Mill:</strong> {offer.requirementId?.millOwnerId?.millName}</p>
+                                        <p><strong>Mill:</strong> {offer.requirementId?.millOwnerId?.millProfile?.millName}</p>
                                         <p><strong>Crop:</strong> {offer.requirementId?.cropId?.name}</p>
                                         <p><strong>Quantity Selling:</strong> {offer.approxQuantitySell} units</p>
                                         <p><strong>Expected Rate:</strong> ${offer.requirementId?.expectedRate}/unit</p>

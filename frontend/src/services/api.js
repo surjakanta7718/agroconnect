@@ -22,9 +22,12 @@ api.interceptors.request.use((config) => {
 export const registerUser = (userData) => api.post("/auth/register", userData);
 export const loginUser = (credentials) => api.post("/auth/login", credentials);
 
+export const getCurrentUser = () => api.get("/auth/me");
+export const requestRole = (data) => api.post("/auth/roles", data);
+
 // Admin APIs
 export const getAllUsers = () => api.get("/admin/users");
-export const verifyUser = (userId, isVerified) => api.put(`/admin/users/${userId}/verify`, { isVerified });
+export const verifyUser = (userId, role, status) => api.put(`/admin/users/${userId}/roles/${role}`, { status });
 export const createCrop = (cropData) => api.post("/admin/crops", cropData);
 export const getAllCrops = () => api.get("/admin/crops");
 export const deleteCrop = (cropId) => api.delete(`/admin/crops/${cropId}`);

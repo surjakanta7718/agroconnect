@@ -23,16 +23,10 @@ export default function InspectorDashboard() {
     });
 
     useEffect(() => {
-        if (!user || user.role !== "inspector") {
-            navigate("/login");
-        }
-    }, [user, navigate]);
-
-    useEffect(() => {
-        if (user?.isVerified) {
+        if (user?.roles?.some(r => r.role === "inspector" && r.status === "approved")) {
             loadInspections();
         }
-    }, [user?.isVerified]);
+    }, [user?.roles?.some(r => r.role === "inspector" && r.status === "approved")]);
 
     const loadInspections = async () => {
         try {
@@ -64,7 +58,7 @@ const handleCompleteInspection = async () => {
 
         await completeInspection(
             selectedInspection._id,
-            inspectionData
+            { ...inspectionData, quantityReal: Number(inspectionData.quantityReal), finalRate: Number(inspectionData.finalRate) }
         );
 
         setError("");
@@ -95,12 +89,13 @@ const handleCompleteInspection = async () => {
         navigate("/login");
     };
 
-    if (!user?.isVerified) {
+    if (!user?.roles?.some(r => r.role === "inspector" && r.status === "approved")) {
         return (
             <div className="dashboard-container">
                 <div className="navbar">
                     <h1>AgroConnect - Inspector</h1>
-                    <button onClick={handleLogout} className="logout-btn">Logout</button>
+                    <button onClick={() => navigate("/dashboard")}>Switch role</button>
+                <button onClick={handleLogout} className="logout-btn">Logout</button>
                 </div>
                 <div className="warning" style={{ margin: "20px", padding: "20px", backgroundColor: "#f8d7da", borderRadius: "5px" }}>
                     <h3>⚠️ Account Not Verified</h3>
@@ -132,7 +127,7 @@ const handleCompleteInspection = async () => {
                                 <p><strong>Farmer Email:</strong> {inspection.offerId?.farmerId?.email}</p>
                                 <p><strong>Farmer Phone:</strong> {inspection.offerId?.farmerId?.phone}</p>
                                 <p><strong>Farmer Address:</strong> {inspection.offerId?.farmerId?.address}</p>
-                                <p><strong>Mill:</strong> {inspection.offerId?.requirementId?.millOwnerId?.millName}</p>
+                                <p><strong>Mill:</strong> {inspection.offerId?.requirementId?.millOwnerId?.millProfile?.millName}</p>
                                 <p><strong>Crop:</strong> {inspection.offerId?.requirementId?.cropId?.name}</p>
                                 <p><strong>Quantity Offered:</strong> {inspection.offerId?.approxQuantitySell} units</p>
                                 <p><strong>Expected Rate:</strong> ${inspection.offerId?.requirementId?.expectedRate}/unit</p>

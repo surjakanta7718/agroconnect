@@ -1,19 +1,17 @@
 const jwt = require("jsonwebtoken");
-
-const auth = (req, res, next) => {
+const mongoose = require("mongoose");
+const User = require("../models/User");
+module.exports = async (req, res, next) => {
+    const match = /^Bearer (\S+)$/.exec(req.get("Authorization") || "");
+    if (!match) return res.status(401).json({ error: "Authentication required" });
+    let decoded;
+    try { decoded = jwt.verify(match[1], process.env.JWT_SECRET, { algorithms: ["HS256"] }); }
+    catch { return res.status(401).json({ error: "Invalid or expired token" }); }
+    if (!mongoose.isValidObjectId(decoded.id)) return res.status(401).json({ error: "Invalid token" });
     try {
-        const token = req.header("Authorization")?.replace("Bearer ", "");
-        
-        if (!token) {
-            return res.status(401).json({ error: "No token, authorization denied" });
-        }
-
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded;
+        const user = await User.findById(decoded.id);
+        if (!user || !user.isActive) return res.status(401).json({ error: "Account unavailable" });
+        req.user = user;
         next();
-    } catch (error) {
-        res.status(401).json({ error: "Token is not valid" });
-    }
+    } catch (error) { next(error); }
 };
-
-module.exports = auth;
