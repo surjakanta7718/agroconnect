@@ -1,11 +1,9 @@
-import React, { useContext, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AuthContext } from "../context/AuthContext";
 import { assignInspection, getAllUsers } from "../services/api";
 import "../App.css";
 
 export default function AssignInspectorPage() {
-    const { user } = useContext(AuthContext);
 
     const navigate = useNavigate();
     const { offerId } = useParams();
@@ -24,7 +22,7 @@ export default function AssignInspectorPage() {
             const response = await getAllUsers();
 
             const inspectorList = response.data.filter(
-                (u) => u.role === "inspector" && u.isVerified
+                (u) => u.isActive && u.roles?.some(r => r.role === "inspector" && r.status === "approved")
             );
 
             setInspectors(inspectorList);

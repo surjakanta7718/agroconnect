@@ -41,4 +41,6 @@ const millRequirementSchema = new mongoose.Schema({
 
 }, { timestamps: true });
 
+millRequirementSchema.index({ millOwnerId: 1, createdAt: -1 });
+millRequirementSchema.index({ status: 1, createdAt: -1 });
 module.exports = mongoose.model("MillRequirement", millRequirementSchema);

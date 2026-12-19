@@ -26,19 +26,13 @@ export default function MillOwnerDashboard() {
     });
 
     useEffect(() => {
-        if (!user || user.role !== "mill_owner") {
-            navigate("/login");
-        }
-    }, [user, navigate]);
-
-    useEffect(() => {
-        if (user?.isVerified) {
+        if (user?.roles?.some(r => r.role === "mill_owner" && r.status === "approved")) {
             loadCrops();
         }
         if (tab === "my-requirements") {
             loadRequirements();
         }
-    }, [tab, user?.isVerified]);
+    }, [tab, user?.roles?.some(r => r.role === "mill_owner" && r.status === "approved")]);
 
     const loadCrops = async () => {
         try {
@@ -64,7 +58,7 @@ export default function MillOwnerDashboard() {
     const handleAddRequirement = async (e) => {
         e.preventDefault();
         try {
-            await createMillRequirement(newRequirement);
+            await createMillRequirement({ ...newRequirement, quality: Number(newRequirement.quality), requiredTotalQuantity: Number(newRequirement.requiredTotalQuantity), expectedRate: Number(newRequirement.expectedRate) });
             setNewRequirement({
                 cropId: "",
                 quality: "",
@@ -87,17 +81,22 @@ export default function MillOwnerDashboard() {
         }
     };
 
-    const handleLogout = () => {
-        logout();
-        navigate("/login");
+    const handleLogout = async () => {
+        try {
+            await logout();
+            navigate("/login");
+        } catch {
+            setError("Logout failed. Please try again.");
+        }
     };
 
-    if (!user?.isVerified) {
+    if (!user?.roles?.some(r => r.role === "mill_owner" && r.status === "approved")) {
         return (
             <div className="dashboard-container">
                 <div className="navbar">
                     <h1>AgroConnect - Mill Owner</h1>
-                    <button onClick={handleLogout} className="logout-btn">Logout</button>
+                    <button onClick={() => navigate("/dashboard")}>Switch role</button>
+                <button onClick={handleLogout} className="logout-btn">Logout</button>
                 </div>
                 <div className="warning" style={{ margin: "20px", padding: "20px", backgroundColor: "#f8d7da", borderRadius: "5px" }}>
                     <h3>⚠️ Account Not Verified</h3>
@@ -111,6 +110,7 @@ export default function MillOwnerDashboard() {
         <div className="dashboard-container">
             <div className="navbar">
                 <h1>AgroConnect - Mill Owner Dashboard</h1>
+                <button onClick={() => navigate("/dashboard")}>Switch role</button>
                 <button onClick={handleLogout} className="logout-btn">Logout</button>
             </div>
 

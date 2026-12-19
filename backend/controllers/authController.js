@@ -1,121 +1,24 @@
-const User = require("../models/User");
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+const respond = require("./respond");
+const auth = require("../services/authService");
+const roles = require("../services/roleService");
+const { setSessionCookie, clearSessionCookie } = require("../config/session");
 
-// Register user
-const register = async (req, res) => {
+// Keep the signed JWT on the server-to-browser Set-Cookie path only.
+const establishSession = (handler, status = 200) => async (req, res, next) => {
     try {
-        const { name, email, phone, address, password, role, licenseNo, millName, millLocation } = req.body;
-
-        // Validate required fields
-        if (!name || !email || !phone || !address || !password || !role) {
-            return res.status(400).json({ error: "Please fill all required fields" });
-        }
-
-        // Check if user already exists
-        let user = await User.findOne({ email });
-        if (user) {
-            return res.status(400).json({ error: "User already exists" });
-        }
-
-        // Validate mill owner specific fields
-        if (role === "mill_owner") {
-            if (!licenseNo || !millName || !millLocation) {
-                return res.status(400).json({ error: "Mill owner must provide licenseNo, millName, and millLocation" });
-            }
-        }
-
-        // Hash password
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
-
-        // Create user object
-        const userObj = {
-            name,
-            email,
-            phone,
-            address,
-            password: hashedPassword,
-            role,
-            isVerified: role === "farmer" ? true : false // Farmers are auto-verified
-        };
-
-        // Add mill owner specific fields
-        if (role === "mill_owner") {
-            userObj.licenseNo = licenseNo;
-            userObj.millName = millName;
-            userObj.millLocation = millLocation;
-        }
-
-        // Create new user
-        user = new User(userObj);
-        await user.save();
-
-        // Create JWT token
-        const token = jwt.sign(
-            { id: user._id, email: user.email, role: user.role },
-            process.env.JWT_SECRET,
-            { expiresIn: "7d" }
-        );
-
-        res.status(201).json({
-            message: "User registered successfully",
-            token,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                role: user.role,
-                isVerified: user.isVerified
-            }
-        });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
+        const { token, user } = await handler(req.body);
+        setSessionCookie(res, token);
+        res.status(status).json({ user });
+    } catch (error) { next(error); }
 };
 
-// Login user
-const login = async (req, res) => {
-    try {
-        const { email, password } = req.body;
-        console.log(email,password);
-
-        if (!email || !password) {
-            return res.status(400).json({ error: "Please provide email and password" });
-        }
-
-        const user = await User.findOne({ email });
-
-        if (!user) {
-            return res.status(400).json({ error: "User does not exist" });
-        }
-
-        const isPasswordMatch = await bcrypt.compare(password, user.password);
-
-        if (!isPasswordMatch) {
-            return res.status(400).json({ error: "Invalid credentials" });
-        }
-
-        const token = jwt.sign(
-            { id: user._id, email: user.email, role: user.role },
-            process.env.JWT_SECRET,
-            { expiresIn: "7d" }
-        );
-
-        res.json({
-            message: "Login successful",
-            token,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                role: user.role,
-                isVerified: user.isVerified
-            }
-        });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
+module.exports = {
+    register: establishSession(auth.register, 201),
+    login: establishSession(auth.login),
+    logout: (req, res) => {
+        clearSessionCookie(res);
+        res.status(204).end();
+    },
+    me: respond(req => ({ user: auth.publicUser(req.user) })),
+    requestRole: respond(async req => ({ user: auth.publicUser(await roles.requestRole(req.user.id, req.body)) }), 201)
 };
-
-module.exports = { register, login };
