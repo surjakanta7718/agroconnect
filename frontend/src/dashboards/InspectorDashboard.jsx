@@ -84,9 +84,13 @@ const handleCompleteInspection = async () => {
     }
 };
 
-    const handleLogout = () => {
-        logout();
-        navigate("/login");
+    const handleLogout = async () => {
+        try {
+            await logout();
+            navigate("/login");
+        } catch {
+            setError("Logout failed. Please try again.");
+        }
     };
 
     if (!user?.roles?.some(r => r.role === "inspector" && r.status === "approved")) {
@@ -109,6 +113,7 @@ const handleCompleteInspection = async () => {
         <div className="dashboard-container">
             <div className="navbar">
                 <h1>AgroConnect - Inspector Dashboard</h1>
+                <button onClick={() => navigate("/dashboard")}>Switch role</button>
                 <button onClick={handleLogout} className="logout-btn">Logout</button>
             </div>
 

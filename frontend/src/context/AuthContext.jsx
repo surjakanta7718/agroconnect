@@ -1,44 +1,55 @@
-import { createContext, useState, useEffect, useCallback } from "react";
-import { getCurrentUser } from "../services/api";
+import { createContext, useState, useEffect, useCallback, useRef } from "react";
+import { getCurrentUser, logoutUser } from "../services/api";
 
 export const AuthContext = createContext();
 export const hasApprovedRole = (user, role) => user?.isActive && user.roles?.some(r => r.role === role && r.status === "approved");
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
-    const [token, setToken] = useState(() => localStorage.getItem("token"));
     const [loading, setLoading] = useState(true);
-    const logout = useCallback(() => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        setToken(null);
-        setUser(null);
-    }, []);
+    const generation = useRef(0);
+    const logoutRequest = useRef(null);
+
     const refreshUser = useCallback(async () => {
-        const currentToken = localStorage.getItem("token");
-        if (!currentToken) return;
+        if (logoutRequest.current) return;
+        const version = generation.current;
         try {
             const { data } = await getCurrentUser();
-            if (localStorage.getItem("token") === currentToken) setUser(data.user);
+            if (generation.current === version) setUser(data.user);
             return data.user;
         } catch (error) {
-            if (error.response?.status === 401 && localStorage.getItem("token") === currentToken) logout();
+            if (error.response?.status === 401 && generation.current === version) setUser(null);
             throw error;
         }
-    }, [logout]);
+    }, []);
+
     useEffect(() => {
+        // Remove credentials left by the old localStorage-based version.
+        try {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+        } catch { /* Storage may be disabled; cookies do not depend on it. */ }
         let active = true;
-        if (!token) { setLoading(false); return; }
         refreshUser().catch(() => {}).finally(() => { if (active) setLoading(false); });
         const onFocus = () => refreshUser().catch(() => {});
         window.addEventListener("focus", onFocus);
         return () => { active = false; window.removeEventListener("focus", onFocus); };
-    }, [token, refreshUser]);
-    const login = (userData, newToken) => {
-        localStorage.removeItem("user");
-        localStorage.setItem("token", newToken);
-        setUser(userData);
-        setToken(newToken);
-    };
-    return <AuthContext.Provider value={{ user, token, login, logout, loading, refreshUser, setUser }}>{children}</AuthContext.Provider>;
+    }, [refreshUser]);
+
+    // Verify that the browser actually accepted the cookie before navigating.
+    const login = useCallback(async () => {
+        generation.current++;
+        await refreshUser();
+    }, [refreshUser]);
+
+    const logout = useCallback(() => {
+        if (logoutRequest.current) return logoutRequest.current;
+        generation.current++;
+        logoutRequest.current = logoutUser().then(() => {
+            setUser(null);
+        }).finally(() => { logoutRequest.current = null; });
+        return logoutRequest.current;
+    }, []);
+
+    return <AuthContext.Provider value={{ user, login, logout, loading, refreshUser }}>{children}</AuthContext.Provider>;
 };

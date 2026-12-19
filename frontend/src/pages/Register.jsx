@@ -31,8 +31,8 @@ export default function Register() {
         setLoading(true);
 
         try {
-            const response = await registerUser(formData);
-            login(response.data.user, response.data.token);
+            await registerUser(formData);
+            await login();
             navigate("/dashboard");
         } catch (err) {
             setError(err.response?.data?.error || "Registration failed");

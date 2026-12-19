@@ -1,11 +1,12 @@
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const User = require("../models/User");
+const { readSessionCookie } = require("../config/session");
 module.exports = async (req, res, next) => {
-    const match = /^Bearer (\S+)$/.exec(req.get("Authorization") || "");
-    if (!match) return res.status(401).json({ error: "Authentication required" });
+    const token = readSessionCookie(req.get("Cookie"));
+    if (!token) return res.status(401).json({ error: "Authentication required" });
     let decoded;
-    try { decoded = jwt.verify(match[1], process.env.JWT_SECRET, { algorithms: ["HS256"] }); }
+    try { decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] }); }
     catch { return res.status(401).json({ error: "Invalid or expired token" }); }
     if (!mongoose.isValidObjectId(decoded.id)) return res.status(401).json({ error: "Invalid token" });
     try {

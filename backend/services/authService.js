@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { SESSION_TTL_SECONDS } = require("../config/session");
 const { requireCondition: check } = require("./errors");
 const { clean, makeAssignment } = require("./roleService");
 const publicUser = user => ({
@@ -8,7 +9,7 @@ const publicUser = user => ({
     roles: user.roles.map(({ role, status }) => ({ role, status }))
 });
 const session = user => ({
-    token: jwt.sign({ id: String(user._id) }, process.env.JWT_SECRET, { expiresIn: "1d", algorithm: "HS256" }),
+    token: jwt.sign({ id: String(user._id) }, process.env.JWT_SECRET, { expiresIn: SESSION_TTL_SECONDS, algorithm: "HS256" }),
     user: publicUser(user)
 });
 async function register(input) {

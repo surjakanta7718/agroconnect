@@ -81,9 +81,13 @@ export default function MillOwnerDashboard() {
         }
     };
 
-    const handleLogout = () => {
-        logout();
-        navigate("/login");
+    const handleLogout = async () => {
+        try {
+            await logout();
+            navigate("/login");
+        } catch {
+            setError("Logout failed. Please try again.");
+        }
     };
 
     if (!user?.roles?.some(r => r.role === "mill_owner" && r.status === "approved")) {
@@ -106,6 +110,7 @@ export default function MillOwnerDashboard() {
         <div className="dashboard-container">
             <div className="navbar">
                 <h1>AgroConnect - Mill Owner Dashboard</h1>
+                <button onClick={() => navigate("/dashboard")}>Switch role</button>
                 <button onClick={handleLogout} className="logout-btn">Logout</button>
             </div>
 

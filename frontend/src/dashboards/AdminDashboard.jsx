@@ -109,9 +109,13 @@ export default function AdminDashboard() {
         }
     };
 
-    const handleLogout = () => {
-        logout();
-        navigate("/login");
+    const handleLogout = async () => {
+        try {
+            await logout();
+            navigate("/login");
+        } catch {
+            setError("Logout failed. Please try again.");
+        }
     };
 
     return (

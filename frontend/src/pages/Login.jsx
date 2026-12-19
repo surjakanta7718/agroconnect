@@ -21,8 +21,8 @@ export default function Login() {
         setLoading(true);
 
         try {
-            const response = await loginUser(credentials);
-            login(response.data.user, response.data.token);
+            await loginUser(credentials);
+            await login();
             navigate("/dashboard");
         } catch (err) {
             setError(err.response?.data?.error || "Login failed");

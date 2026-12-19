@@ -11,7 +11,7 @@ const roles = {
     admin: { label: "Admin", path: "/admin" }
 };
 export default function Dashboard() {
-    const { user, logout, setUser, refreshUser } = useContext(AuthContext);
+    const { user, logout, refreshUser } = useContext(AuthContext);
     const navigate = useNavigate();
     const [role, setRole] = useState("");
     const [millProfile, setMillProfile] = useState({ licenseNo: "", millName: "", millLocation: "" });
@@ -23,14 +23,14 @@ export default function Dashboard() {
         e.preventDefault();
         setBusy(true); setError("");
         try {
-            const { data } = await requestRole({ role, ...(role === "mill_owner" ? millProfile : {}) });
-            setUser(data.user); setRole(""); setMillProfile({ licenseNo: "", millName: "", millLocation: "" });
+            await requestRole({ role, ...(role === "mill_owner" ? millProfile : {}) });
+            await refreshUser(); setRole(""); setMillProfile({ licenseNo: "", millName: "", millLocation: "" });
         } catch (err) { setError(err.response?.data?.error || "Role request failed"); }
         finally { setBusy(false); }
     };
     return <div className="dashboard-container">
         <div className="navbar"><h1>AgroConnect — {user.name}</h1>
-            <button onClick={() => { logout(); navigate("/login"); }} className="logout-btn">Logout</button></div>
+            <button onClick={async () => { try { await logout(); navigate("/login"); } catch { setError("Logout failed. Please try again."); } }} className="logout-btn">Logout</button></div>
         <div className="dashboard-content">
             <h2>My roles</h2>
             <p>One account, multiple dashboards. Switch to any approved role.</p>

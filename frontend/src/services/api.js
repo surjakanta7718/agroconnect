@@ -1,19 +1,20 @@
 import axios from "axios";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5050/api";
+const API_BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:5050/api" : "/api");
 
 const api = axios.create({
     baseURL: API_BASE_URL,
+    withCredentials: true,
     headers: {
         "Content-Type": "application/json"
     }
 });
 
-// Add token to requests
-api.interceptors.request.use((config) => {
-    const token = localStorage.getItem("token");
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+// The browser sends the HttpOnly cookie. Add only the CSRF guard header
+// on state-changing requests; no JWT is available to JavaScript.
+api.interceptors.request.use(config => {
+    if (!["get", "head", "options"].includes((config.method || "get").toLowerCase())) {
+        config.headers["X-AgroConnect-CSRF"] = "1";
     }
     return config;
 });
@@ -22,6 +23,7 @@ api.interceptors.request.use((config) => {
 export const registerUser = (userData) => api.post("/auth/register", userData);
 export const loginUser = (credentials) => api.post("/auth/login", credentials);
 
+export const logoutUser = () => api.post("/auth/logout");
 export const getCurrentUser = () => api.get("/auth/me");
 export const requestRole = (data) => api.post("/auth/roles", data);
 

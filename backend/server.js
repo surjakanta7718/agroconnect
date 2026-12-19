@@ -1,6 +1,8 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const corsOptions = require("./config/cors");
+const { requireCsrfHeader } = require("./middleware/csrf");
 const path = require("path");
 const connectDB = require("./config/db");
 const initializeAdmin = require("./config/initializeAdmin");
@@ -18,15 +20,12 @@ const User = require('./models/User');
 const errorHandler = require('./middleware/errorHandler');
 
 // Middleware
-app.use(cors({
-  origin: [
-    'http://localhost:5050',
-    'http://localhost:5173',
-    'http://localhost:5174'
-  ],
-  methods: ['GET','POST','PUT','DELETE'],
-  credentials: true
-}));
+app.use(cors(corsOptions()));
+// All API writes (including login/register/logout) must pass the CSRF guard.
+app.use("/api", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+}, requireCsrfHeader);
 app.use(express.json());
 
 // Routes
